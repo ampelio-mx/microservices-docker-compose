@@ -1,0 +1,85 @@
+version: "3.8"
+services:
+  eureka:
+    build: ./eureka-server-library
+    container_name: eureka-server-library
+    ports:
+      - "8761:8761"
+
+  usuarios:
+    build: ./biblioteca-usuarios-ms
+    container_name: biblioteca-usuarios-ms
+    ports:
+      - "8081:8080"
+    depends_on:
+      - eureka
+
+  prestamos:
+    build: ./biblioteca-prestamos-ms
+    container_name: biblioteca-prestamos-ms
+    ports:
+      - "8082:8080"
+    depends_on:
+      - eureka
+      - usuarios
+      - rabbitmq
+      
+  notificaciones:
+    build: ./biblioteca-notificacion-ms
+    container_name: biblioteca-notificacion-ms
+    ports:
+      - "8083:8080"
+    depends_on:
+      - eureka
+      - rabbitmq
+
+  gateway:
+    build: ./api-gateway-library
+    container_name: api-gateway-library
+    ports:
+      - "8080:8080"
+    depends_on:
+      - eureka
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmqms
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+      
+  mysql-prestamos:
+    image: mysql:8.0
+    container_name: mysql-bibliotecaprestamos
+    environment:
+      MYSQL_ROOT_PASSWORD: Regina12.
+      MYSQL_DATABASE: bibliotecaprestamosms
+      MYSQL_USER: prestamos_user
+      MYSQL_PASSWORD: prestamos_pass
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    
+  mysql-usuarios:
+    image: mysql:8.0
+    volumes:
+      - ./mysql-usuarios/init.sql:/docker-entrypoint-initdb.d/init.sql # <--- Aquí se monta el script
+    container_name: mysql-bibliotecausuarios
+    environment:
+      MYSQL_ROOT_PASSWORD: Regina12.
+      MYSQL_DATABASE: bibliotecausuariosms
+      MYSQL_USER: usuarios_user
+      MYSQL_PASSWORD: usuarios_pass
+    ports:
+      - "3308:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
